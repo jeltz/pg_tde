@@ -13,6 +13,7 @@ typedef enum ProviderType
 	FILE_KEY_PROVIDER = 1,
 	VAULT_V2_KEY_PROVIDER = 2,
 	KMIP_KEY_PROVIDER = 3,
+	AWS_KMS_KEY_PROVIDER = 4,
 } ProviderType;
 
 typedef struct KeyData
@@ -66,6 +67,16 @@ typedef struct KmipKeyring
 	char	   *kmip_cert_path;
 	char	   *kmip_key_path;
 } KmipKeyring;
+
+typedef struct AwsKmsKeyring
+{
+	GenericKeyring keyring;		/* Must be the first field */
+	char	   *aws_server;
+	char	   *aws_region;
+	char	   *aws_access_key;
+	char	   *aws_secret_key;
+	char	   *aws_key_id;
+} AwsKmsKeyring;
 
 extern KeyData *KeyringGetKey(GenericKeyring *keyring, const char *key_name, KeyringReturnCode *returnCode);
 extern KeyData *KeyringGenerateNewKeyAndStore(GenericKeyring *keyring, const char *key_name, unsigned key_len);
