@@ -4,6 +4,7 @@
 #include <openssl/rand.h>
 
 #include "keyring/keyring_api.h"
+#include "keyring/keyring_aws.h"
 #include "keyring/keyring_file.h"
 #include "keyring/keyring_kmip.h"
 #include "keyring/keyring_vault.h"
@@ -22,6 +23,11 @@ typedef struct
 
 static const KeyProviderType provider_types[] =
 {
+	[AWS_KMS_KEY_PROVIDER] = {
+		.get_key = keyring_aws_kms_get_key,
+		.set_key = keyring_aws_kms_set_key,
+		.validate = keyring_aws_kms_validate,
+	},
 	[FILE_KEY_PROVIDER] = {
 		.get_key = keyring_file_get_key,
 		.set_key = keyring_file_set_key,
