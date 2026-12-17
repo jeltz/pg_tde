@@ -598,7 +598,6 @@ TDEXLogCryptBuffer(const void *buf, void *out_buf, size_t count, off_t offset,
 
 	if (!XLogRecPtrIsInvalid(write_key_lsn))
 	{
-		WALKeyCacheRec *last_key = tde_wal_key_last_rec;
 		WalLocation write_loc = {.lsn = write_key_lsn};
 
 		/*
@@ -608,8 +607,10 @@ TDEXLogCryptBuffer(const void *buf, void *out_buf, size_t count, off_t offset,
 		pg_read_barrier();
 		write_loc.tli = TDEXLogGetEncKeyTli();
 
+		Assert(tde_wal_key_last_rec != NULL);
+
 		/* a write has used the new key, need to add it to cache */
-		if (last_key != NULL && wal_location_cmp(last_key->range.start, write_loc) < 0)
+		if (wal_location_cmp(tde_wal_key_last_rec->range.start, write_loc) < 0)
 		{
 			CurrentWalEncryptionRange.start = write_loc;
 			pg_tde_add_wal_range_to_cache(&CurrentWalEncryptionRange);
