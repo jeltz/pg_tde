@@ -129,9 +129,9 @@ pg_tde_add_wal_range_to_cache(WalEncryptionRange *range)
 }
 
 static void
-pg_tde_wal_cache_populate(WalLocation start)
+pg_tde_wal_cache_populate()
 {
-	pg_tde_fetch_wal_keys(start, pg_tde_add_wal_range_to_cache);
+	pg_tde_fetch_wal_keys(pg_tde_add_wal_range_to_cache);
 
 	/*
 	 * If there is no keys, return a fake one (with the range 0-infinity) so
@@ -395,12 +395,10 @@ TDEXLogSmgrInitWrite(bool encrypt_xlog, int key_len)
 		}
 	}
 
+	/* if cache is empty, prefetch keys from disk */
 	if (tde_wal_key_cache == NULL)
 	{
-		WalLocation start = {.tli = 1, .lsn = 0};
-
-		/* cache is empty, prefetch keys from disk */
-		pg_tde_wal_cache_populate(start);
+		pg_tde_wal_cache_populate();
 		pg_tde_wal_cache_extra_palloc();
 	}
 
@@ -427,13 +425,9 @@ TDEXLogSmgrInitWriteOldKeys()
 	CurrentWalEncryptionRange = dummy;
 	TDEXLogSetEncKeyLocation(dummy.start);
 
+	/* if cache is empty, prefetch keys from disk */
 	if (tde_wal_key_cache == NULL)
-	{
-		WalLocation start = {.tli = 1, .lsn = 0};
-
-		/* cache is empty, prefetch keys from disk */
-		pg_tde_wal_cache_populate(start);
-	}
+		pg_tde_wal_cache_populate();
 }
 
 /*
@@ -596,13 +590,9 @@ TDEXLogCryptBuffer(const void *buf, void *out_buf, size_t count, off_t offset,
 	WalLocation data_end = {.tli = tli};
 	WalLocation data_start = {.tli = tli};
 
+	/* if cache is empty, try to read keys from disk */
 	if (tde_wal_key_cache == NULL)
-	{
-		WalLocation start = {.tli = 1, .lsn = 0};
-
-		/* cache is empty, try to read keys from disk */
-		pg_tde_wal_cache_populate(start);
-	}
+		pg_tde_wal_cache_populate();
 
 	/*
 	 * The barrier ensures that we always read a vaild TLI after the valid
@@ -616,10 +606,11 @@ TDEXLogCryptBuffer(const void *buf, void *out_buf, size_t count, off_t offset,
 		WALKeyCacheRec *last_key = tde_wal_key_last_rec;
 		WalLocation write_loc = {.tli = TDEXLogGetEncKeyTli(), .lsn = write_key_lsn};
 
-		/* write has generated a new key, need to fetch it */
+		/* a write has used the new key, need to add it to cache */
 		if (last_key != NULL && wal_location_cmp(last_key->range.start, write_loc) < 0)
 		{
-			pg_tde_wal_cache_populate(write_loc);
+			CurrentWalEncryptionRange.start = write_loc;
+			pg_tde_add_wal_range_to_cache(&CurrentWalEncryptionRange);
 		}
 	}
 

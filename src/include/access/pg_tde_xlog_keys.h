@@ -75,7 +75,7 @@ typedef struct WalEncryptionRange
 extern int	pg_tde_count_wal_ranges_in_file(void);
 extern void pg_tde_create_wal_range(WalEncryptionRange *range, WalEncryptionRangeType type, int key_len);
 extern void pg_tde_delete_server_key(void);
-extern void pg_tde_fetch_wal_keys(WalLocation start, void (callback)(WalEncryptionRange *));
+extern void pg_tde_fetch_wal_keys(void (callback)(WalEncryptionRange *));
 extern TDESignedPrincipalKeyInfo *pg_tde_get_server_key_info(void);
 extern void pg_tde_perform_rotate_server_key(const TDEPrincipalKey *principal_key, const TDEPrincipalKey *new_principal_key, bool write_xlog);
 extern WalEncryptionRange *pg_tde_read_last_wal_range(void);

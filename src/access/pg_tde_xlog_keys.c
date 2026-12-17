@@ -217,7 +217,7 @@ pg_tde_read_last_wal_range(void)
 
 /* Fetches WAL keys from disk and adds them to the WAL cache */
 void
-pg_tde_fetch_wal_keys(WalLocation start, void (callback)(WalEncryptionRange *))
+pg_tde_fetch_wal_keys(void (callback)(WalEncryptionRange *))
 {
 	off_t		read_pos = 0;
 	LWLock	   *lock_pk = tde_lwlock_enc_keys();
@@ -248,8 +248,7 @@ pg_tde_fetch_wal_keys(WalLocation start, void (callback)(WalEncryptionRange *))
 		 * Skip new (just created but not updated by write) and invalid keys
 		 */
 		if (entry.range_type != WAL_ENCRYPTION_RANGE_INVALID &&
-			wal_location_valid(entry.range_start) &&
-			wal_location_cmp(entry.range_start, start) >= 0)
+			wal_location_valid(entry.range_start))
 		{
 			WalEncryptionRange range;
 
