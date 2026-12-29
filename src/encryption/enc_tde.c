@@ -101,7 +101,7 @@ pg_tde_generate_internal_key(InternalKey *int_key, CipherType cipher)
 }
 
 static EVP_CIPHER_CTX *
-aes_cbc_init_ctx(const EVP_CIPHER *cipher, const char *name)
+block_cipher_init_ctx(const EVP_CIPHER *cipher, const char *name)
 {
 	EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
 
@@ -125,11 +125,11 @@ tde_crypto_init(void)
 
 	cipher_gcm_128 = EVP_aes_128_gcm();
 	cipher_ctr_ecb_128 = EVP_aes_128_ecb();
-	ctx_cbc_128 = aes_cbc_init_ctx(EVP_aes_128_cbc(), "AES-128-CBC");
+	ctx_cbc_128 = block_cipher_init_ctx(EVP_aes_128_cbc(), "AES-128-CBC");
 
 	cipher_gcm_256 = EVP_aes_256_gcm();
 	cipher_ctr_ecb_256 = EVP_aes_256_ecb();
-	ctx_cbc_256 = aes_cbc_init_ctx(EVP_aes_256_cbc(), "AES-256-CBC");
+	ctx_cbc_256 = block_cipher_init_ctx(EVP_aes_256_cbc(), "AES-256-CBC");
 }
 
 /*
@@ -157,7 +157,7 @@ tde_crypto_init(void)
  */
 
 static void
-aes_ecb_encrypt(EVP_CIPHER_CTX **ctxPtr, CipherType cipher, const unsigned char *key, int key_len, const unsigned char *in, int in_len, unsigned char *out)
+ecb_encrypt(EVP_CIPHER_CTX **ctxPtr, CipherType cipher, const unsigned char *key, int key_len, const unsigned char *in, int in_len, unsigned char *out)
 {
 	int			out_len;
 
@@ -193,7 +193,7 @@ aes_ecb_encrypt(EVP_CIPHER_CTX **ctxPtr, CipherType cipher, const unsigned char 
  * This function assumes that the out buffer is big enough: at least (blockNumber2 - blockNumber1) * 16 bytes
  */
 static void
-aes_ctr_encrypted_zero_blocks(void *ctxPtr, CipherType cipher, const unsigned char *key, int key_len, const char *iv_prefix, uint64_t blockNumber1, uint64_t blockNumber2, unsigned char *out)
+ctr_encrypted_zero_blocks(void *ctxPtr, CipherType cipher, const unsigned char *key, int key_len, const char *iv_prefix, uint64_t blockNumber1, uint64_t blockNumber2, unsigned char *out)
 {
 	unsigned char *p;
 
@@ -215,7 +215,7 @@ aes_ctr_encrypted_zero_blocks(void *ctxPtr, CipherType cipher, const unsigned ch
 		p += sizeof(j);
 	}
 
-	aes_ecb_encrypt(ctxPtr, cipher, key, key_len, out, p - out, out);
+	ecb_encrypt(ctxPtr, cipher, key, key_len, out, p - out, out);
 }
 
 /*
@@ -278,7 +278,7 @@ pg_tde_stream_crypt(const char *iv_prefix,
 		uint32		key_offset;
 		uint64		batch_end_block = Min(batch_start_block + NUM_AES_BLOCKS_IN_BATCH, aes_end_block);
 
-		aes_ctr_encrypted_zero_blocks(ctxPtr, cipher, key, key_len, iv_prefix, batch_start_block, batch_end_block, enc_key);
+		ctr_encrypted_zero_blocks(ctxPtr, cipher, key, key_len, iv_prefix, batch_start_block, batch_end_block, enc_key);
 
 #ifdef ENCRYPTION_DEBUG
 		{
@@ -348,7 +348,7 @@ calc_block_iv(ForkNumber forknum, BlockNumber bn, const unsigned char *base_iv, 
  * re-used with different key and IV.
  */
 static void
-aes_run_cbc(bool enc, CipherType cipher, const unsigned char *key, int key_len, const unsigned char *iv, const unsigned char *in, int in_len, unsigned char *out)
+block_crypt(bool enc, CipherType cipher, const unsigned char *key, int key_len, const unsigned char *iv, const unsigned char *in, int in_len, unsigned char *out)
 {
 	int			out_len;
 	int			out_len_final;
@@ -410,7 +410,7 @@ tde_decrypt_smgr_block(InternalKey *rel_key, ForkNumber forknum, BlockNumber blo
 
 	calc_block_iv(forknum, blocknum, rel_key->base_iv, iv);
 
-	aes_run_cbc(false, rel_key->cipher, rel_key->key, rel_key->key_len, iv, in, BLCKSZ, out);
+	block_crypt(false, rel_key->cipher, rel_key->key, rel_key->key_len, iv, in, BLCKSZ, out);
 }
 
 void
@@ -420,7 +420,7 @@ tde_encrypt_smgr_block(InternalKey *rel_key, ForkNumber forknum, BlockNumber blo
 
 	calc_block_iv(forknum, blocknum, rel_key->base_iv, iv);
 
-	aes_run_cbc(true, rel_key->cipher, rel_key->key, rel_key->key_len, iv, in, BLCKSZ, out);
+	block_crypt(true, rel_key->cipher, rel_key->key, rel_key->key_len, iv, in, BLCKSZ, out);
 }
 
 void
