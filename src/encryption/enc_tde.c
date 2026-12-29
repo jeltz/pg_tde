@@ -438,6 +438,7 @@ tde_encrypt_aes_gcm(const unsigned char *key, int key_len, const unsigned char *
 	Assert(aad != NULL);
 	Assert(in != NULL);
 	Assert(out != NULL);
+	Assert(EVP_CIPHER_key_length(cipher) == key_len);
 	Assert(in_len % EVP_CIPHER_block_size(cipher) == 0);
 
 	ctx = EVP_CIPHER_CTX_new();
@@ -498,6 +499,7 @@ tde_decrypt_aes_gcm(const unsigned char *key, int key_len, const unsigned char *
 	Assert(aad != NULL);
 	Assert(in != NULL);
 	Assert(out != NULL);
+	Assert(EVP_CIPHER_key_length(cipher) == key_len);
 	Assert(in_len % EVP_CIPHER_block_size(cipher) == 0);
 
 	ctx = EVP_CIPHER_CTX_new();
